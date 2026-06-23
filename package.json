@@ -14,7 +14,7 @@
   "license": "MIT",
   "dependencies": {
     "moment": "^2.29.4",
-    "npm": "^11.11.1",
+    "npm": "^11.17.0",
     "request": "^2.88.0"
   }
 }
