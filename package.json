@@ -13,7 +13,7 @@
   "author": "Jeff Clarke",
   "license": "MIT",
   "dependencies": {
-    "moment": "^2.29.4",
+    "moment": "^2.31.0",
     "npm": "^11.17.0",
     "request": "^2.88.2"
   }
