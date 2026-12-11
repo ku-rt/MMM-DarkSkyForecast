@@ -2,26 +2,23 @@
 
   Node Helper for MMM-DarkSkyForecast.
 
-  This helper is responsible for the data pull from Dark Sky.
+  This helper is responsible for the data pull from Pirate Weather
+  (a Dark Sky-compatible drop-in replacement).
   At a minimum the API key, Latitude and Longitude parameters
-  must be provided.  If any of these are missing, the request
-  to Dark Sky will not be executed, and instead an error
-  will be output the the MagicMirror log.
+  must be provided. If any of these are missing, the request
+  will not be executed, and instead an error will be output
+  to the MagicMirror log.
 
-  Additional, this module supplies two optional parameters:
+  Optional parameters:
+    units - one of "ca", "uk", "us", or "si"
+    lang  - Any of the languages Pirate Weather supports
 
-    units - one of "ca", "uk2", "us", or "si"
-    lang - Any of the languages Dark Sky supports, as listed here: https://darksky.net/dev/docs#response-format
-
-  The Dark Sky API request looks like this:
-
-    https://api.darksky.net/forecast/API_KEY/LATITUDE,LONGITUDE?units=XXX&lang=YY
+  The Pirate Weather API request looks like this:
+    https://api.pirateweather.net/forecast/API_KEY/LATITUDE,LONGITUDE?units=XXX&lang=YY
 
 *********************************/
 
-var NodeHelper = require("node_helper");
-var request = require("request");
-var moment = require("moment");
+const NodeHelper = require("node_helper");
 
 module.exports = NodeHelper.create({
 
@@ -29,44 +26,54 @@ module.exports = NodeHelper.create({
     console.log("====================== Starting node_helper for module [" + this.name + "]");
   },
 
-  socketNotificationReceived: function(notification, payload){
-    if (notification === "DARK_SKY_FORECAST_GET") {
-
-      var self = this;
-
-      if (payload.apikey == null || payload.apikey == "") {
-        console.log( "[MMM-DarkSkyForecast] " + moment().format("D-MMM-YY HH:mm") + " ** ERROR ** No API key configured. Get an API key at https://darksky.net" );
-      } else if (payload.latitude == null || payload.latitude == "" || payload.longitude == null || payload.longitude == "") {
-        console.log( "[MMM-DarkSkyForecast] " + moment().format("D-MMM-YY HH:mm") + " ** ERROR ** Latitude and/or longitude not provided." );
-      } else {
-
-        //make request to Dark Sky API
-        var url = "https://api.darksky.net/forecast/" +
-          payload.apikey + "/" +
-          payload.latitude + "," + payload.longitude +
-          "?units=" + payload.units +
-          "&lang=" + payload.language;
-          // "&exclude=minutely"
-
-        // console.log("[MMM-DarkSkyForecast] Getting data: " + url);
-        request({url: url, method: "GET"}, function( error, response, body) {
-
-          if(!error && response.statusCode == 200) {
-
-            //Good response
-            var resp = JSON.parse(body);
-            resp.instanceId = payload.instanceId;
-            self.sendSocketNotification("DARK_SKY_FORECAST_DATA", resp);
-
-          } else {
-            console.log( "[MMM-DarkSkyForecast] " + moment().format("D-MMM-YY HH:mm") + " ** ERROR ** " + error );
-          }
-
-        });
-
-      }
-    }
+  formatTimestamp: function() {
+    return new Date().toLocaleString("en-GB", {
+      day: "numeric",
+      month: "short",
+      year: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: false
+    }).replace(",", "");
   },
 
+  socketNotificationReceived: async function(notification, payload) {
+    if (notification === "DARK_SKY_FORECAST_GET") {
+
+      if (!payload.apikey) {
+        console.log("[MMM-DarkSkyForecast] " + this.formatTimestamp() + " ** ERROR ** No API key configured. Get an API key at https://pirateweather.net");
+        return;
+      }
+
+      if (!payload.latitude || !payload.longitude) {
+        console.log("[MMM-DarkSkyForecast] " + this.formatTimestamp() + " ** ERROR ** Latitude and/or longitude not provided.");
+        return;
+      }
+
+      // Normalize legacy Dark Sky "uk2" unit code to Pirate Weather's "uk"
+      const units = payload.units === "uk2" ? "uk" : payload.units;
+
+      const url = "https://api.pirateweather.net/forecast/" +
+        encodeURIComponent(payload.apikey) + "/" +
+        encodeURIComponent(payload.latitude) + "," + encodeURIComponent(payload.longitude) +
+        "?units=" + encodeURIComponent(units) +
+        "&lang=" + encodeURIComponent(payload.language);
+        // + "&exclude=minutely"
+
+      try {
+        const response = await fetch(url);
+        if (!response.ok) {
+          throw new Error("HTTP status " + response.status);
+        }
+
+        const resp = await response.json();
+        resp.instanceId = payload.instanceId;
+        this.sendSocketNotification("DARK_SKY_FORECAST_DATA", resp);
+
+      } catch (error) {
+        console.log("[MMM-DarkSkyForecast] " + this.formatTimestamp() + " ** ERROR ** " + error.message);
+      }
+    }
+  }
 
 });
