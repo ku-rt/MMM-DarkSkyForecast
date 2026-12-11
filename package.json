@@ -1,20 +1,15 @@
 {
   "name": "mmm-darkskyforecast",
   "version": "1.0.0",
-  "description": "Magic Mirror module that gets weather forecast data from Dark Sky",
+  "description": "MagicMirror² module that gets weather forecast data from Pirate Weather",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/jclarke0000/MMM-DarkSkyForecast"
+    "url": "git+https://github.com/ku-rt/MMM-DarkSkyForecast.git"
   },
   "main": "MMM-DarkSkyForecast.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "node --check node_helper.js && node --check MMM-DarkSkyForecast.js"
   },
   "author": "Jeff Clarke",
-  "license": "MIT",
-  "dependencies": {
-    "moment": "^2.31.0",
-    "npm": "^12.2.3",
-    "request": "^2.88.2"
-  }
+  "license": "MIT"
 }
